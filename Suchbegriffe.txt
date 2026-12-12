@@ -1,0 +1,30 @@
+﻿# ==============================================================
+#  SUCHBEGRIFFE FÜR DIE STELLENSUCHE
+#
+#  So geht's:
+#  - Ein Suchbegriff pro Zeile.
+#  - [Name in eckigen Klammern] = eine Gruppe (frei wählbar).
+#  - Zeilen mit # am Anfang werden ignoriert.
+#  - Datei speichern, dann "Stellen_suchen.bat" starten.
+#
+#  Die Begriffe unten sind nur Beispiele - bitte an die
+#  eigenen Wünsche anpassen.
+# ==============================================================
+
+# --- Einstellungen ---
+Ort = Hannover
+Umkreis km = 50
+Tage zurück = 30
+
+
+[Entwicklung]
+Softwareentwickler
+Java Entwickler
+Python Entwickler
+
+[Test / QA]
+Testautomatisierung
+Softwaretester
+
+[Datenbanken]
+SQL Entwickler

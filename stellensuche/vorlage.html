@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stellenliste</title>
+<style>
+  :root { --blau: #255a78; --blau-hell: #e8f0f5; --grau: #5c6b77; --linie: #dde3e8; --neu: #fff6d6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; color: #1f2a33; background: #f5f7f9; }
+  header { background: var(--blau); color: #fff; padding: 18px 28px; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  header .info { margin-top: 4px; opacity: .85; font-size: 13px; }
+  main { padding: 18px 28px 40px; }
+  .leiste { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; background: #fff;
+            border: 1px solid var(--linie); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+  .gruppe { display: flex; gap: 0; }
+  .gruppe button { border: 1px solid var(--blau); background: #fff; color: var(--blau); padding: 6px 12px; cursor: pointer; font: inherit; }
+  .gruppe button:first-child { border-radius: 6px 0 0 6px; }
+  .gruppe button:last-child { border-radius: 0 6px 6px 0; }
+  .gruppe button + button { border-left: none; }
+  .gruppe button.aktiv { background: var(--blau); color: #fff; }
+  .leiste input[type=search] { padding: 6px 10px; border: 1px solid #b9c4cc; border-radius: 6px; font: inherit; width: 240px; }
+  .leiste select { padding: 5px 8px; border: 1px solid #b9c4cc; border-radius: 6px; font: inherit; }
+  .leiste label { display: flex; gap: 6px; align-items: center; cursor: pointer; white-space: nowrap; }
+  .zaehler { margin-left: auto; color: var(--grau); }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--linie); border-radius: 8px; overflow: hidden; }
+  th { text-align: left; background: var(--blau-hell); color: #1f3d50; font-weight: 600; padding: 9px 10px;
+       border-bottom: 1px solid var(--linie); cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; }
+  th .pfeil { color: var(--grau); font-size: 11px; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--linie); vertical-align: top; }
+  tr.neu td { background: var(--neu); }
+  tr.offline td { opacity: .55; }
+  tr:hover td { background: #eef4f8; }
+  td.titel a { color: var(--blau); font-weight: 600; text-decoration: none; }
+  td.titel a:hover { text-decoration: underline; }
+  td.titel a:visited { color: #6b4f8a; }
+  .klein { color: var(--grau); font-size: 12px; }
+  .marke { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px; margin-right: 6px; vertical-align: 1px; }
+  .marke.neu { background: #f2b705; color: #3a2c00; }
+  .marke.weg { background: #ccd3d8; color: #333; }
+  .passung { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+  .passung.hoch { background: #d7eedd; color: #1d5e2e; }
+  .passung.mittel { background: #e9edf0; color: #4a5863; }
+  td select { font: inherit; font-size: 13px; padding: 3px 4px; border: 1px solid #b9c4cc; border-radius: 5px; }
+  td input.notiz { font: inherit; font-size: 13px; width: 100%; min-width: 140px; padding: 3px 6px; border: 1px solid transparent; border-radius: 5px; background: transparent; }
+  td input.notiz:hover, td input.notiz:focus { border-color: #b9c4cc; background: #fff; }
+  tr[data-status="beworben"] td:first-child { box-shadow: inset 4px 0 0 #2e8b57; }
+  tr[data-status="interessant"] td:first-child { box-shadow: inset 4px 0 0 #f2b705; }
+  tr[data-status="passt nicht"] td { opacity: .5; }
+  .leer { padding: 30px; text-align: center; color: var(--grau); background: #fff; border: 1px solid var(--linie); border-radius: 8px; }
+  footer { color: var(--grau); font-size: 12px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stellenliste</h1>
+  <div class="info">Stand: <span id="stand"></span> · Quelle: Jobbörse der Bundesagentur für Arbeit · Raum Hannover und Homeoffice bundesweit</div>
+</header>
+<main>
+  <div class="leiste">
+    <div class="gruppe" id="ansicht">
+      <button data-wert="alle" class="aktiv">Alle</button>
+      <button data-wert="region">Raum Hannover</button>
+      <button data-wert="remote">Homeoffice bundesweit</button>
+    </div>
+    <div class="gruppe" id="passung">
+      <button data-wert="alle" class="aktiv">Jede Passung</button>
+      <button data-wert="hoch">Nur hoch</button>
+    </div>
+    <select id="profil"><option value="">Alle Profile</option></select>
+    <input type="search" id="suche" placeholder="Suchen: Titel, Firma, Ort …">
+    <label><input type="checkbox" id="nurNeu"> nur neue</label>
+    <label><input type="checkbox" id="ausgeblendet"> „passt nicht“ zeigen</label>
+    <span class="zaehler" id="zaehler"></span>
+  </div>
+  <div id="inhalt"></div>
+  <footer>Ein Klick auf den Titel öffnet die Stellenanzeige in einem neuen Tab. Status und Notizen werden in diesem Browser gespeichert und bleiben auch nach einer neuen Suche erhalten.</footer>
+</main>
+
+<script>
+const DATEN = __DATEN__;
+const STAND = "__STAND__";
+const SPEICHER = "stellensuche-v1";
+
+let gespeichert = {};
+try { gespeichert = JSON.parse(localStorage.getItem(SPEICHER) || "{}"); } catch (e) { gespeichert = {}; }
+function speichern() { try { localStorage.setItem(SPEICHER, JSON.stringify(gespeichert)); } catch (e) {} }
+
+const zustand = { ansicht: "alle", passung: "alle", profil: "", suche: "", nurNeu: false, ausgeblendet: false, sortSpalte: null, sortAuf: true };
+const STATUS = ["", "interessant", "beworben", "passt nicht"];
+
+function datumDE(s) { if (!s) return ""; const t = s.split("-"); return t.length === 3 ? t[2] + "." + t[1] + "." + t[0] : s; }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+document.getElementById("stand").textContent = datumDE(STAND);
+const profile = new Set();
+DATEN.forEach(d => String(d.profil || "").split(", ").forEach(p => p && profile.add(p)));
+const profilSel = document.getElementById("profil");
+[...profile].sort().forEach(p => { const o = document.createElement("option"); o.value = p; o.textContent = p; profilSel.appendChild(o); });
+
+const SPALTEN = [
+  { k: "titel", n: "Stelle" }, { k: "ort", n: "Ort" }, { k: "km", n: "km" }, { k: "homeoffice", n: "Homeoffice" },
+  { k: "passung", n: "Passung" }, { k: "profil", n: "Profil" }, { k: "veroeffentlicht", n: "Veröffentlicht" },
+  { k: "status", n: "Status" }, { k: "notiz", n: "Notiz" }
+];
+
+function wert(d, k) {
+  if (k === "status") return (gespeichert[d.ref] || {}).status || "";
+  if (k === "notiz") return (gespeichert[d.ref] || {}).notiz || "";
+  if (k === "passung") return d.passung === "hoch" ? 0 : 1;
+  if (k === "km") return d.km == null ? 9999 : d.km;
+  return String(d[k] || "").toLowerCase();
+}
+
+function zeichnen() {
+  const q = zustand.suche.trim().toLowerCase();
+  let liste = DATEN.filter(d => {
+    const st = (gespeichert[d.ref] || {}).status || "";
+    if (zustand.ansicht === "region" && d.km == null) return false;
+    if (zustand.ansicht === "remote" && d.km != null) return false;
+    if (zustand.passung === "hoch" && d.passung !== "hoch") return false;
+    if (zustand.profil && !String(d.profil).includes(zustand.profil)) return false;
+    if (zustand.nurNeu && d.gefunden !== STAND) return false;
+    if (!zustand.ausgeblendet && st === "passt nicht") return false;
+    if (q && !(d.titel + " " + d.firma + " " + d.ort).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (zustand.sortSpalte) {
+    const k = zustand.sortSpalte, f = zustand.sortAuf ? 1 : -1;
+    liste = liste.slice().sort((a, b) => { const x = wert(a, k), y = wert(b, k); return x < y ? -f : x > y ? f : 0; });
+  }
+  const neuGesamt = DATEN.filter(d => d.gefunden === STAND).length;
+  document.getElementById("zaehler").textContent = liste.length + " von " + DATEN.length + " Stellen · " + neuGesamt + " neu";
+
+  const ziel = document.getElementById("inhalt");
+  if (!liste.length) { ziel.innerHTML = '<div class="leer">Keine Stellen für diese Auswahl.</div>'; return; }
+
+  let h = "<table><thead><tr>";
+  SPALTEN.forEach(s => {
+    const pf = zustand.sortSpalte === s.k ? (zustand.sortAuf ? " ▲" : " ▼") : "";
+    h += '<th data-k="' + s.k + '">' + s.n + '<span class="pfeil">' + pf + "</span></th>";
+  });
+  h += "</tr></thead><tbody>";
+  liste.forEach(d => {
+    const g = gespeichert[d.ref] || {};
+    const neu = d.gefunden === STAND;
+    const kl = (neu ? "neu " : "") + (d.online === false ? "offline" : "");
+    h += '<tr class="' + kl + '" data-ref="' + esc(d.ref) + '" data-status="' + esc(g.status || "") + '">';
+    h += '<td class="titel">' + (neu ? '<span class="marke neu">NEU</span>' : "") +
+         (d.online === false ? '<span class="marke weg">nicht mehr gefunden</span>' : "") +
+         '<a href="' + esc(d.link) + '" target="_blank" rel="noopener">' + esc(d.titel) + "</a>" +
+         '<div class="klein">' + esc(d.firma) + "</div></td>";
+    h += "<td>" + esc(d.ort) + "</td>";
+    h += "<td>" + (d.km == null ? '<span class="klein">–</span>' : d.km) + "</td>";
+    h += "<td>" + esc(d.homeoffice) + "</td>";
+    h += '<td><span class="passung ' + esc(d.passung) + '">' + esc(d.passung) + "</span></td>";
+    h += '<td class="klein">' + esc(d.profil) + "</td>";
+    h += "<td>" + datumDE(d.veroeffentlicht) + "</td>";
+    h += '<td><select class="status">' + STATUS.map(s => '<option value="' + s + '"' + (s === (g.status || "") ? " selected" : "") + ">" + (s || "–") + "</option>").join("") + "</select></td>";
+    h += '<td><input class="notiz" value="' + esc(g.notiz || "") + '" placeholder="…"></td>';
+    h += "</tr>";
+  });
+  h += "</tbody></table>";
+  ziel.innerHTML = h;
+}
+
+document.getElementById("inhalt").addEventListener("change", e => {
+  const tr = e.target.closest("tr"); if (!tr) return;
+  const ref = tr.dataset.ref; gespeichert[ref] = gespeichert[ref] || {};
+  if (e.target.classList.contains("status")) { gespeichert[ref].status = e.target.value; speichern(); zeichnen(); }
+  if (e.target.classList.contains("notiz")) { gespeichert[ref].notiz = e.target.value; speichern(); }
+});
+document.getElementById("inhalt").addEventListener("click", e => {
+  const th = e.target.closest("th"); if (!th) return;
+  const k = th.dataset.k;
+  if (zustand.sortSpalte === k) zustand.sortAuf = !zustand.sortAuf; else { zustand.sortSpalte = k; zustand.sortAuf = true; }
+  zeichnen();
+});
+function knoepfe(id, feld) {
+  document.querySelectorAll("#" + id + " button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("#" + id + " button").forEach(x => x.classList.remove("aktiv"));
+    b.classList.add("aktiv"); zustand[feld] = b.dataset.wert; zeichnen();
+  }));
+}
+knoepfe("ansicht", "ansicht"); knoepfe("passung", "passung");
+profilSel.addEventListener("change", e => { zustand.profil = e.target.value; zeichnen(); });
+document.getElementById("suche").addEventListener("input", e => { zustand.suche = e.target.value; zeichnen(); });
+document.getElementById("nurNeu").addEventListener("change", e => { zustand.nurNeu = e.target.checked; zeichnen(); });
+document.getElementById("ausgeblendet").addEventListener("change", e => { zustand.ausgeblendet = e.target.checked; zeichnen(); });
+zeichnen();
+</script>
+</body>
+</html>

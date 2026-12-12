@@ -1,0 +1,5 @@
+# Windows-Zeilenenden für Skripte beibehalten
+* text=auto
+*.bat eol=crlf
+*.ps1 eol=crlf
+*.txt eol=crlf
